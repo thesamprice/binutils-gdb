@@ -3365,9 +3365,16 @@ lookup_address_in_function_table (struct comp_unit *unit,
 	  if (arange->high - arange->low < best_fit_len
 	      /* The following comparison is designed to return the same
 		 match as the previous algorithm for routines which have the
-		 same best fit length.  */
+		 same best fit length.  That algorithm walked the function
+		 table, which is built by prepending, so among equals it kept
+		 the one parsed last.  Order by DW_AT offset, which says that
+		 directly.  Comparing the funcinfo pointers instead made the
+		 result depend on the addresses bfd_zalloc happened to return:
+		 they increase within an objalloc chunk but a new chunk can
+		 land below the old one, so a tie could be resolved either way
+		 from run to run and the reported function changed.  */
 	      || (arange->high - arange->low == best_fit_len
-		  && funcinfo > best_fit))
+		  && funcinfo->unit_offset > best_fit->unit_offset))
 	    {
 	      best_fit = funcinfo;
 	      best_fit_len = arange->high - arange->low;
